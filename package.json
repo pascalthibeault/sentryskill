@@ -1,0 +1,39 @@
+{
+  "name": "sentryskill",
+  "version": "1.1.0",
+  "description": "Security scanner for agent skills, tools, and plugins - find supply chain risks before installing",
+  "main": "./dist/index.js",
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "build": "tsc -p tsconfig.json",
+    "lint": "eslint .",
+    "start": "node dist/cli.js"
+  },
+  "keywords": ["security", "supply-chain", "agent", "scanner", "audit"],
+  "author": "",
+  "license": "MIT",
+  "type": "module",
+  "devDependencies": {
+    "@babel/parser": "^7.29.0",
+    "@babel/traverse": "^7.29.0",
+    "@types/babel__traverse": "^7.28.0",
+    "@types/minimatch": "^5.1.2",
+    "@types/node": "^25.2.0",
+    "@types/yauzl": "^2.10.3",
+    "eslint": "^9.39.2",
+    "typescript": "^5.9.3"
+  },
+  "bin": {
+    "sentry": "./dist/cli.js",
+    "sentryskill": "./dist/cli.js"
+  },
+  "exports": {
+    "./package.json": "./package.json",
+    ".": "./dist/index.js"
+  },
+  "dependencies": {
+    "minimatch": "^10.1.2",
+    "tar": "^7.5.7",
+    "yauzl": "^3.2.0"
+  }
+}

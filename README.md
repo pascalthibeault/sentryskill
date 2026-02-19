@@ -1,118 +1,110 @@
 # SentrySkill
 
-> "npm audit for agent skills" — scan agent skill/plugin/tool packages for **suspicious behavior** before installing/running.
+Security scanner for agent skills, tools, and plugins.
 
-SentrySkill scans agent skill, tool, and plugin packages for supply chain security risks. It detects dangerous patterns like lifecycle scripts, shell execution, secret access, and obfuscation.
+Think of it as **"npm audit for skills"**: run it before you install or run untrusted skill packages.
+
+## Why this matters now
+
+Skill ecosystems are growing quickly, and the threat model has changed:
+
+- **Marketplace supply-chain risk:** malicious or compromised skills can land in public catalogs.
+- **Doc-level social engineering:** READMEs can push dangerous commands like `curl | bash`.
+- **Command-injection patterns:** install scripts and runtime code can execute shells, exfiltrate data, or pull payloads.
+
+SentrySkill helps you catch these issues early, before they run on your machine or CI host.
+
+## Who this is for
+
+- Developers installing third-party skills/plugins
+- Teams operating internal or public skill marketplaces
+- Security reviewers vetting agent extensions before approval
+
+## What it catches
+
+### Code/config signals
+(Scanned in `.js`, `.ts`, `.mjs`, `.cjs`, `.py`, `.json`)
+
+- Lifecycle scripts (`preinstall`, `install`, `postinstall`, `prepare`)
+- Shell execution (`child_process`, `exec*`, `spawn`, `fork`)
+- Network egress primitives (`fetch`, `axios`, `http(s).request`, `WebSocket`)
+- Secret-source access (`process.env`, `.env`, key-path indicators)
+- Obfuscation indicators (`eval`, `new Function`, large base64 blobs)
+
+### Documentation signals
+(Scanned in `.md`, `.txt`, `.rst`)
+
+- Shell-injection style instructions (`curl|bash`, `wget|bash`, heredoc shell payloads)
+- Social-engineering install prompts
+- External download links in docs
+- Encoded payload hints in docs
+
+## What it does not do
+
+- It does **not** prove code is safe.
+- It does **not** sandbox or execute packages.
+- It does **not** replace full code review, signing, or runtime isolation.
+
+Use it as a fast pre-install gate, then apply deeper review for sensitive environments.
+
+## Confidence tiers (policy disposition)
+
+- **BLOCK**: critical code/config findings
+- **WARN**: doc-only suspicious findings or non-critical findings
+- **PASS**: no findings
+
+Default policy blocks on **BLOCK**.
 
 ## Install
 
 ```bash
-# Clone
- git clone https://github.com/pascalthibeault/sentryskill.git
- cd sentryskill
-
-# Build locally
-npm i
+git clone https://github.com/pascalthibeault/sentryskill.git
+cd sentryskill
+npm install
 npm run build
+npm link
 ```
 
-### OpenClaw one-command install (skill wrapper)
-
-Point your local clone at your OpenClaw workspace and install the wrapper:
+## 30-second pre-install check
 
 ```bash
-./scripts/install-openclaw.sh ~/clawd
+sentry scan ./path/to/skill
 ```
 
-This installs:
-
-- `~/clawd/skills/sentryskill/SKILL.md`
-
-Then make CLI available globally from your clone:
-
-```bash
-npm install && npm run build && npm link
-```
-
-(Optional, once published to npm)
-
-```bash
-npm install -g sentryskill
-```
+If output shows `Disposition: BLOCK`, do not install/run until reviewed.
+If output shows `Disposition: WARN`, inspect findings before proceeding.
 
 ## Usage
 
 ```bash
-# Scan a local directory
+# scan local directory
 /sentry scan ./path/to/skill
 sentry scan ./path/to/skill
 
-# Scan and get JSON output (automation-friendly)
-/sentry scan ./path/to/skill --json
+# JSON output for automation
 sentry scan ./path/to/skill --json
 
-# Full markdown report
+# full markdown report
 sentry scan ./path/to/skill --full-report
 
-# Write to file
+# write report to file
 sentry scan ./path/to/skill --out report.json
 
-# Custom policy
-sentry scan ./path/to/skill --policy my-policy.json
+# apply custom policy
+sentry scan ./path/to/skill --policy policy.json
 ```
 
-## Default Output (Concise)
+## Exit codes
 
-The default output shows:
-- Verdict (PASS/FAIL)
-- Top 3 findings
-- Disposition (BLOCK/WARN)
+- `0` scan completed
+- `1` scanner/runtime error
+- `2` policy violation (`BLOCK`)
 
-## Full Report
+## OpenClaw wrapper (optional)
 
-Use `--full-report` to get detailed findings including:
-- Risk score breakdown
-- All findings with evidence
-- False-positive assessment
-- Remediation checklist
-
-## What it Flags
-
-- `postinstall` / lifecycle scripts (`preinstall`, `install`, `postinstall`, `prepare`)
-- `child_process.exec/spawn` - shell command execution
-- Network exfil primitives (`fetch`, `axios`, `https.request`, WebSocket)
-- Secret sources (`process.env`, `.env` files, key files)
-- Obfuscation (`eval`, `Function`, base64 blobs)
-
-## Exit Codes
-
-- `0` - Scan completed (findings may exist)
-- `1` - Error
-- `2` - Policy violation (BLOCK on critical findings by default)
-
-## Policy
-
-Default policy: **BLOCK on critical findings**.
-
-Create a `policy.json`:
-
-```json
-{
-  "allowDomains": ["api.openai.com", "*.anthropic.com"],
-  "denyDomains": [],
-  "notes": "Allowed domains for this project"
-}
+```bash
+./scripts/install-openclaw.sh ~/openclaw-workspace
 ```
-
-## Roadmap
-
-- [x] Scan local directories
-- [x] JSON output for automation
-- [x] Policy files (allowlists/denylists)
-- [x] Concise default output
-- [x] Full markdown report
-- [ ] Scan npm tarballs
-- [ ] GitHub Action for PR scanning
 
 ## License
 

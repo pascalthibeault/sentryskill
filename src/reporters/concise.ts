@@ -7,11 +7,11 @@ import type { ScanReport } from '../types.js';
 export function renderConcise(report: ScanReport): string {
   const lines: string[] = [];
   
-  // Verdict
-  const hasCritical = report.findings.some(f => f.severity === 'critical');
-  const hasHigh = report.findings.some(f => f.severity === 'high');
-  const verdict = hasCritical || hasHigh ? 'FAIL' : 'PASS';
-  const disposition = hasCritical ? 'BLOCK' : 'WARN';
+  // Verdict / confidence tiers
+  const hasCodeCritical = report.findings.some(f => f.severity === 'critical' && (f.scope === 'code' || f.scope === 'config'));
+  const hasAnyFindings = report.findings.length > 0;
+  const verdict = hasAnyFindings ? 'FAIL' : 'PASS';
+  const disposition = hasCodeCritical ? 'BLOCK' : (hasAnyFindings ? 'WARN' : 'PASS');
   
   lines.push(`=== SentrySkill Scan ===`);
   lines.push(`Target: ${report.scannedRoot}`);

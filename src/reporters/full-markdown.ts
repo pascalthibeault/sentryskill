@@ -20,11 +20,11 @@ export function renderFullMarkdown(report: ScanReport): string {
   lines.push(`- **Files Scanned:** ${report.filesScanned}`);
   lines.push('');
   
-  // Risk Summary
-  const hasCritical = report.findings.some(f => f.severity === 'critical');
-  const hasHigh = report.findings.some(f => f.severity === 'high');
-  const verdict = hasCritical || hasHigh ? '**FAIL**' : 'PASS';
-  const disposition = hasCritical ? '**BLOCK**' : 'WARN';
+  // Risk Summary / confidence tiers
+  const hasCodeCritical = report.findings.some(f => f.severity === 'critical' && (f.scope === 'code' || f.scope === 'config'));
+  const hasAnyFindings = report.findings.length > 0;
+  const verdict = hasAnyFindings ? '**FAIL**' : 'PASS';
+  const disposition = hasCodeCritical ? '**BLOCK**' : (hasAnyFindings ? '**WARN**' : 'PASS');
   
   lines.push('## Risk Assessment');
   lines.push(`- **Risk Score:** ${report.riskScore}/100`);
@@ -86,6 +86,7 @@ function renderFinding(f: Finding): string {
   lines.push('');
   lines.push(`- **Rule:** \`${f.ruleId}\``);
   lines.push(`- **Severity:** ${f.severity.toUpperCase()}`);
+  if (f.scope) lines.push(`- **Scope:** ${f.scope.toUpperCase()}`);
   
   if (f.file) {
     const location = f.line ? `${f.file}:${f.line}` : f.file;

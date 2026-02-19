@@ -8,11 +8,12 @@ import { resolveTarget } from './resolve-target.js';
 import { renderConcise } from './reporters/concise.js';
 import { renderFullMarkdown } from './reporters/full-markdown.js';
 
-const HELP = `SentrySkill v1.1 - Security scanner for agent skills/tools
+const HELP = `SentrySkill v1.0.0 - Security scanner for agent skills/tools
 
 USAGE:
   /sentry scan <target> [options]
   sentry scan <target> [options]
+  sentryskill scan <target> [options]
 
 ARGUMENTS:
   target              Path to skill directory, or skill name to resolve
@@ -24,8 +25,13 @@ OPTIONS:
   --policy <file>     Custom policy file (JSON)
   --help              Show this help message
 
+CONFIDENCE TIERS:
+  BLOCK               Critical code/config findings
+  WARN                Doc-only suspicious or non-critical findings
+  PASS                No findings
+
 EXAMPLES:
-  /sentry scan ./my-skill
+  sentry scan ./my-skill
   sentry scan ./my-skill --json
   sentry scan bad-skill --full-report
 

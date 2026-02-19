@@ -2,12 +2,21 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { minimatch } from 'minimatch';
 import { RULES } from './rules.js';
-import type { Finding, ScanOptions, ScanReport, Severity } from './types.js';
+import type { Finding, FindingScope, ScanOptions, ScanReport, Severity } from './types.js';
 import { walkFiles } from './fswalk.js';
 import { extractDomainsFromSource } from './ast.js';
 import type { LoadedPolicy } from './policy.js';
 
-const TEXT_EXT = new Set(['.js', '.ts', '.mjs', '.cjs', '.jsx', '.tsx', '.json', '.md', '.yml', '.yaml', '.txt']);
+const TEXT_EXT = new Set(['.js', '.ts', '.mjs', '.cjs', '.jsx', '.tsx', '.json', '.md', '.yml', '.yaml', '.txt', '.py', '.rst']);
+
+function inferScopeFromFile(file?: string): FindingScope {
+  if (!file) return 'other';
+  const ext = path.extname(file).toLowerCase();
+  if (ext === '.md' || ext === '.txt' || ext === '.rst') return 'doc';
+  if (ext === '.json' || ext === '.yml' || ext === '.yaml') return 'config';
+  if (ext === '.js' || ext === '.ts' || ext === '.mjs' || ext === '.cjs' || ext === '.jsx' || ext === '.tsx' || ext === '.py') return 'code';
+  return 'other';
+}
 
 function sevWeight(s: Severity): number {
   switch (s) {
@@ -48,6 +57,7 @@ export async function scan(options: ScanOptions, loadedPolicy?: LoadedPolicy | n
         ruleId: 'PKG_POSTINSTALL',
         title: 'Lifecycle scripts present',
         description: `Lifecycle scripts found in package.json: ${lifecycle.join(', ')}`,
+        scope: 'config',
         file: 'package.json',
         evidence: lifecycle.map((k) => `${k}: ${scripts[k]}`).join('\n'),
       });
@@ -77,6 +87,10 @@ export async function scan(options: ScanOptions, loadedPolicy?: LoadedPolicy | n
     for (let i = 0; i < lines.length; i++) {
       const line = lines[i] ?? '';
       for (const rule of RULES) {
+        // Apply file filter if rule has one (e.g., doc-only rules)
+        if (rule.fileFilter && !rule.fileFilter(rel)) {
+          continue;
+        }
         if (rule.patterns.length === 0) continue;
         for (const p of rule.patterns) {
           if (p.test(line)) {
@@ -85,6 +99,7 @@ export async function scan(options: ScanOptions, loadedPolicy?: LoadedPolicy | n
               ruleId: rule.id,
               title: rule.title,
               description: rule.description,
+              scope: inferScopeFromFile(rel),
               file: rel,
               line: i + 1,
               evidence: line.trim().slice(0, 240),
@@ -114,6 +129,7 @@ export async function scan(options: ScanOptions, loadedPolicy?: LoadedPolicy | n
           ruleId: 'POLICY_DOMAIN_DENY',
           title: 'Domain violates policy denylist',
           description: `Domain ${domain} matched denyDomains and was not allowlisted.`,
+          scope: 'other',
           evidence: `domain=${domain}; policy=${loadedPolicy.policyPath}`,
         });
       }
@@ -124,6 +140,7 @@ export async function scan(options: ScanOptions, loadedPolicy?: LoadedPolicy | n
           ruleId: 'POLICY_DOMAIN_NOT_ALLOWLISTED',
           title: 'Domain not allowlisted (denyDomains includes "*")',
           description: `Domain ${domain} was observed but not explicitly allowlisted.`,
+          scope: 'other',
           evidence: `domain=${domain}; policy=${loadedPolicy.policyPath}`,
         });
       }

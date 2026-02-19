@@ -29,21 +29,21 @@ export const DEFAULT_POLICY: Policy = {
  * Evaluate findings against policy to determine disposition
  */
 export function evaluatePolicy(findings: Finding[], policy: Policy = DEFAULT_POLICY): Disposition {
-  const hasCritical = findings.some(f => f.severity === 'critical');
-  const hasHigh = findings.some(f => f.severity === 'high');
-  
-  if (hasCritical && (policy.blockOnCritical !== false)) {
+  const codeCritical = findings.some(f => f.severity === 'critical' && (f.scope === 'code' || f.scope === 'config'));
+  const codeHigh = findings.some(f => f.severity === 'high' && (f.scope === 'code' || f.scope === 'config'));
+
+  if (codeCritical && (policy.blockOnCritical !== false)) {
     return 'BLOCK';
   }
-  
-  if (hasHigh && policy.blockOnHigh) {
+
+  if (codeHigh && policy.blockOnHigh) {
     return 'BLOCK';
   }
-  
+
   if (findings.length > 0) {
     return 'WARN';
   }
-  
+
   return 'PASS';
 }
 

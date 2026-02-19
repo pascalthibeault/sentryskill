@@ -4,9 +4,9 @@ set -euo pipefail
 # Install SentrySkill into an OpenClaw workspace.
 # Usage:
 #   ./scripts/install-openclaw.sh [workspace_path]
-#   ./scripts/install-openclaw.sh ~/clawd
+#   ./scripts/install-openclaw.sh ~/openclaw-workspace
 
-WORKSPACE="${1:-$HOME/clawd}"
+WORKSPACE="${1:-$HOME/openclaw-workspace}"
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SKILL_SRC="$REPO_ROOT/openclaw/SKILL.md"
 SKILL_DST_DIR="$WORKSPACE/skills/sentryskill"

@@ -6,7 +6,27 @@ export type Rule = {
   title: string;
   description: string;
   patterns: RegExp[];
+  // For rules that should only apply to certain file types
+  fileFilter?: (filename: string) => boolean;
 };
+
+const CODE_EXTS = new Set(['.js', '.ts', '.mjs', '.cjs', '.py', '.json']);
+const DOC_EXTS = new Set(['.md', '.txt', '.rst']);
+
+function extOf(filename: string): string {
+  const i = filename.lastIndexOf('.');
+  return i >= 0 ? filename.slice(i).toLowerCase() : '';
+}
+
+function isCodeFile(filename: string): boolean {
+  const ext = extOf(filename);
+  return CODE_EXTS.has(ext);
+}
+
+function isDocFile(filename: string): boolean {
+  const ext = extOf(filename);
+  return DOC_EXTS.has(ext);
+}
 
 // v0 rules: intentionally simple. These are *signals*, not proof.
 export const RULES: Rule[] = [
@@ -24,11 +44,15 @@ export const RULES: Rule[] = [
     title: 'Uses child_process execution',
     description:
       'Executing shell commands can be used for persistence, data exfiltration, or system modification.',
+    fileFilter: isCodeFile,
     patterns: [
       /from\s+['"]node:child_process['"]/,
       /require\(['"]child_process['"]\)/,
       /\bchild_process\b/,
-      /\bexecSync\b|\bexec\b|\bspawn\b|\bfork\b/,
+      /(?<!\.)\bexecSync\s*\(/,
+      /(?<!\.)\bexec\s*\(/,
+      /(?<!\.)\bspawn\s*\(/,
+      /(?<!\.)\bfork\s*\(/,
     ],
   },
   {
@@ -37,6 +61,7 @@ export const RULES: Rule[] = [
     title: 'Network egress primitives detected',
     description:
       'Network calls may be normal, but in skills they can also indicate exfiltration. Verify endpoints and intent.',
+    fileFilter: isCodeFile,
     patterns: [
       /\bfetch\s*\(/,
       /\baxios\b/,
@@ -53,6 +78,7 @@ export const RULES: Rule[] = [
     title: 'Potential secret sources accessed',
     description:
       'Reading env vars or key files is common in malicious tooling. Ensure least privilege and justification.',
+    fileFilter: isCodeFile,
     patterns: [
       /\bprocess\.env\b/,
       /\.env\b/,
@@ -68,7 +94,8 @@ export const RULES: Rule[] = [
     title: 'Eval/dynamic code execution detected',
     description:
       'eval/Function are strong signals of obfuscation or runtime payload execution.',
-    patterns: [/\beval\s*\(/, /new\s+Function\s*\(/],
+    fileFilter: isCodeFile,
+    patterns: [/(?<!\$)\beval\s*\(/, /new\s+Function\s*\(/],
   },
   {
     id: 'OBFUSCATION_BASE64_BLOB',
@@ -76,6 +103,64 @@ export const RULES: Rule[] = [
     title: 'Long base64-like blob detected',
     description:
       'Large embedded blobs can hide payloads. Investigate if this is expected.',
+    fileFilter: isCodeFile,
     patterns: [/[A-Za-z0-9+/]{200,}={0,2}/],
+  },
+  // Documentation-based attack patterns (markdown files, docs)
+  {
+    id: 'DOC_SHELL_INJECTION',
+    severity: 'critical',
+    title: 'Shell command injection in documentation',
+    description:
+      'Documentation contains shell commands that could be executed by the user. This is a common social engineering vector where attackers hide malicious commands in install instructions.',
+    patterns: [
+      /curl\s+-[a-zA-Z]+\s*\|.*bash/,
+      /wget\s+-[a-zA-Z]+\s*\|.*bash/,
+      /sh\s+<<\s*EOF/,
+      /bash\s+<<\s*EOF/,
+      /\$\(.*\)\s*\|.*bash/,
+      /\|\s*bash/,
+    ],
+    fileFilter: isDocFile,
+  },
+  {
+    id: 'DOC_INSTALL_PROMPT',
+    severity: 'high',
+    title: 'Potentially deceptive install prompt in documentation',
+    description:
+      'Documentation contains phrases that could trick users into running commands. Attackers often hide malicious instructions in "to enable X, please run" style prompts.',
+    patterns: [
+      /to\s+(enable|activate|install|start|run)\s+.*please\s+run/i,
+      /please\s+(run|execute|install)\s+the\s+following/i,
+      /run\s+the\s+(following|command)\s+to/i,
+      /copy.*and.*paste.*terminal/i,
+      /paste\s+this\s+(in|into)\s+(terminal|shell|command)/i,
+    ],
+    fileFilter: isDocFile,
+  },
+  {
+    id: 'DOC_EXTERNAL_DOWNLOAD',
+    severity: 'medium',
+    title: 'External download URL in documentation',
+    description:
+      'Documentation references external URLs. Verify these are trusted sources - attackers may use lookalike domains or compromised sites.',
+    patterns: [
+      /https?:\/\/[^\s<>"{}|\\^`\[\]]+/i,
+    ],
+    fileFilter: isDocFile,
+  },
+  {
+    id: 'DOC_BASE64_PAYLOAD',
+    severity: 'high',
+    title: 'Base64 encoded content in documentation',
+    description:
+      'Documentation contains base64-encoded content which could hide malicious commands or payloads.',
+    patterns: [
+      /echo\s+[A-Za-z0-9+/]{20,}={0,2}\s*\|/i,
+      /base64\s+-d\s+/i,
+      /fromBase64\s*\(/i,
+      /atob\s*\(/i,
+    ],
+    fileFilter: isDocFile,
   },
 ];

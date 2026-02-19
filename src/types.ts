@@ -1,10 +1,13 @@
 export type Severity = 'low' | 'medium' | 'high' | 'critical';
 
+export type FindingScope = 'code' | 'doc' | 'config' | 'other';
+
 export type Finding = {
   severity: Severity;
   ruleId: string;
   title: string;
   description: string;
+  scope?: FindingScope;
   file?: string;
   line?: number;
   evidence?: string;

@@ -9,7 +9,7 @@ test('concise output contains verdict', () => {
     finishedAt: '2026-01-01',
     filesScanned: 5,
     findings: [
-      { severity: 'critical', ruleId: 'TEST', title: 'Test finding', description: 'desc' }
+      { severity: 'critical', scope: 'code', ruleId: 'TEST', title: 'Test finding', description: 'desc' }
     ],
     riskScore: 100
   };

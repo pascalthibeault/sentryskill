@@ -20,10 +20,16 @@ test('policy deny all flags observed domains not allowlisted', async () => {
   assert.ok(report.riskScore >= 50);
 });
 
-test('default policy blocks on critical findings', () => {
-  const findings = [{ severity: 'critical', ruleId: 'TEST', title: 'Test', description: 'test' }];
+test('default policy blocks on code/config critical findings', () => {
+  const findings = [{ severity: 'critical', scope: 'code', ruleId: 'TEST', title: 'Test', description: 'test' }];
   const disposition = evaluatePolicy(findings, DEFAULT_POLICY);
   assert.strictEqual(disposition, 'BLOCK');
+});
+
+test('default policy warns on doc-only critical findings', () => {
+  const findings = [{ severity: 'critical', scope: 'doc', ruleId: 'TEST', title: 'Test', description: 'test' }];
+  const disposition = evaluatePolicy(findings, DEFAULT_POLICY);
+  assert.strictEqual(disposition, 'WARN');
 });
 
 test('default policy warns on only medium/low findings', () => {
@@ -35,8 +41,8 @@ test('default policy warns on only medium/low findings', () => {
   assert.strictEqual(disposition, 'WARN');
 });
 
-test('policy can be configured to block on high findings', () => {
-  const findings = [{ severity: 'high', ruleId: 'TEST', title: 'Test', description: 'test' }];
+test('policy can be configured to block on code/config high findings', () => {
+  const findings = [{ severity: 'high', scope: 'code', ruleId: 'TEST', title: 'Test', description: 'test' }];
   const policy = { blockOnCritical: true, blockOnHigh: true };
   const disposition = evaluatePolicy(findings, policy);
   assert.strictEqual(disposition, 'BLOCK');

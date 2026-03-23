@@ -87,8 +87,11 @@ sentry scan ./path/to/skill --json
 # full markdown report
 sentry scan ./path/to/skill --full-report
 
-# write report to file
-sentry scan ./path/to/skill --out report.json
+# write JSON report to file
+sentry scan ./path/to/skill --json --out report.json
+
+# write markdown report to file
+sentry scan ./path/to/skill --full-report --out report.md
 
 # apply custom policy
 sentry scan ./path/to/skill --policy policy.json
@@ -105,6 +108,11 @@ sentry scan ./path/to/skill --policy policy.json
 ```bash
 ./scripts/install-openclaw.sh ~/openclaw-workspace
 ```
+
+## Notes
+
+- Raw `.patch` / `.diff` files are not direct scan targets. For GitHub PR review, first check out the branch or download an archive, then scan that directory/archive.
+- Unsupported inputs now fail with a concise `Error: ...` message instead of a full stack trace.
 
 ## License
 

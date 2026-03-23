@@ -113,20 +113,18 @@ async function main() {
     const report = await scan({ root: prepared.root, maxFileBytes: 1024 * 1024 }, policy);
 
     const json = JSON.stringify(report, null, 2);
+    const rendered = args.json
+      ? json
+      : args.fullReport
+        ? renderFullMarkdown(report)
+        : renderConcise(report);
+
     const outPath = args.outPath;
     if (outPath) {
-      fs.writeFileSync(outPath, json);
+      fs.writeFileSync(outPath, rendered);
     }
 
-    if (args.json) {
-      console.log(json);
-    } else if (args.fullReport) {
-      // Full markdown report on request
-      console.log(renderFullMarkdown(report));
-    } else {
-      // Default: concise output
-      console.log(renderConcise(report));
-    }
+    console.log(rendered);
     
     // Exit code based on policy disposition
     const disposition = evaluatePolicy(report.findings, policy?.policy ?? DEFAULT_POLICY);
@@ -139,6 +137,7 @@ async function main() {
 }
 
 main().catch((e) => {
-  console.error(e);
+  const message = e instanceof Error ? e.message : String(e);
+  console.error(`Error: ${message}`);
   process.exit(1);
 });

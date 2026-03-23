@@ -21,12 +21,8 @@ export async function resolveTarget(target: string, searchDirs: string[] = DEFAU
   
   try {
     const stat = await fs.stat(absolutePath);
-    if (stat.isDirectory()) {
+    if (stat.isDirectory() || stat.isFile()) {
       return { kind: 'resolved', path: absolutePath };
-    }
-    // If it's a file, resolve to its directory
-    if (stat.isFile()) {
-      return { kind: 'resolved', path: path.dirname(absolutePath) };
     }
   } catch {
     // Path doesn't exist, continue to name search
